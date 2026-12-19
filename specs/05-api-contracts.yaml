@@ -1,0 +1,687 @@
+openapi: 3.1.0
+info:
+  title: RunLoyal Multi-Tenant Booking Platform API
+  version: 1.0.0
+  description: >
+    Unified OpenAPI 3.1 contract served through the Spring Cloud API Gateway (:8080)
+    backing tenant-identity-service, catalog-staff-service, and booking-service.
+servers:
+  - url: http://localhost:8080
+    description: Local API Gateway
+security:
+  - oktaBearerAuth: []
+
+components:
+  securitySchemes:
+    oktaBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ProblemDetail:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code: { type: string }
+        correlationId: { type: string }
+        errors:
+          type: object
+          additionalProperties: { type: string }
+
+    MeResponse:
+      type: object
+      required: [userId, tenantId, tenantName, timezone, email, fullName, role]
+      properties:
+        userId: { type: string, format: uuid }
+        tenantId: { type: string, format: uuid }
+        tenantName: { type: string }
+        timezone: { type: string, example: America/New_York }
+        email: { type: string, format: email }
+        fullName: { type: string }
+        role: { type: string, enum: [TENANT_ADMIN, STAFF] }
+
+    ServiceRequest:
+      type: object
+      required: [name, category, durationMinutes, price, status]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string, maxLength: 1000 }
+        category: { type: string, minLength: 1, maxLength: 80 }
+        durationMinutes: { type: integer, minimum: 1 }
+        price: { type: number, minimum: 0 }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+
+    ServiceResponse:
+      allOf:
+        - $ref: '#/components/schemas/ServiceRequest'
+        - type: object
+          required: [id, tenantId]
+          properties:
+            id: { type: string, format: uuid }
+            tenantId: { type: string, format: uuid }
+            assignedStaffIds:
+              type: array
+              items: { type: string, format: uuid }
+
+    StaffRequest:
+      type: object
+      required: [name, status]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        email: { type: string, format: email }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+
+    StaffResponse:
+      allOf:
+        - $ref: '#/components/schemas/StaffRequest'
+        - type: object
+          required: [id, tenantId]
+          properties:
+            id: { type: string, format: uuid }
+            tenantId: { type: string, format: uuid }
+            assignedServiceIds:
+              type: array
+              items: { type: string, format: uuid }
+
+    AvailabilityWindowRequest:
+      type: object
+      required: [dayOfWeek, startTime, endTime, type]
+      properties:
+        dayOfWeek: { type: integer, minimum: 1, maximum: 7, description: "1=Monday .. 7=Sunday" }
+        startTime: { type: string, example: "09:00" }
+        endTime: { type: string, example: "18:00" }
+        type: { type: string, enum: [WORKING, BREAK, UNAVAILABLE] }
+
+    AvailabilityWindowResponse:
+      allOf:
+        - $ref: '#/components/schemas/AvailabilityWindowRequest'
+        - type: object
+          required: [id, staffId]
+          properties:
+            id: { type: string, format: uuid }
+            staffId: { type: string, format: uuid }
+
+    AvailabilityOverrideRequest:
+      type: object
+      required: [date, startTime, endTime, type]
+      properties:
+        date: { type: string, format: date, description: "Tenant-local date" }
+        startTime: { type: string, example: "09:00" }
+        endTime: { type: string, example: "13:00" }
+        type: { type: string, enum: [WORKING, BREAK, UNAVAILABLE] }
+
+    AvailabilityOverrideResponse:
+      allOf:
+        - $ref: '#/components/schemas/AvailabilityOverrideRequest'
+        - type: object
+          required: [id, staffId]
+          properties:
+            id: { type: string, format: uuid }
+            staffId: { type: string, format: uuid }
+
+    CreateBookingRequest:
+      type: object
+      required: [serviceId, staffId, startAt, customerName]
+      properties:
+        serviceId: { type: string, format: uuid }
+        staffId: { type: string, format: uuid }
+        startAt: { type: string, format: date-time }
+        customerName: { type: string, minLength: 1, maxLength: 120 }
+        petName: { type: string, maxLength: 120 }
+        notes: { type: string, maxLength: 1000 }
+
+    BookingResponse:
+      type: object
+      required: [id, tenantId, serviceId, staffId, startAt, endAt, status, customerName]
+      properties:
+        id: { type: string, format: uuid }
+        tenantId: { type: string, format: uuid }
+        serviceId: { type: string, format: uuid }
+        staffId: { type: string, format: uuid }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        status: { type: string, enum: [CONFIRMED, CANCELLED] }
+        customerName: { type: string }
+        petName: { type: string }
+        notes: { type: string }
+
+    CursorPageMeta:
+      type: object
+      required: [hasMore, counts]
+      properties:
+        nextCursor:
+          type: [string, 'null']
+          description: Opaque keyset cursor for the next page; null when hasMore is false.
+        hasMore: { type: boolean }
+        counts:
+          type: object
+          description: Per-tab totals ('ALL' plus each status/view) computed with every filter except status.
+          additionalProperties: { type: integer, format: int64 }
+
+    ServicePage:
+      allOf:
+        - $ref: '#/components/schemas/CursorPageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/ServiceResponse' }
+
+    StaffPage:
+      allOf:
+        - $ref: '#/components/schemas/CursorPageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/StaffResponse' }
+
+    BookingPage:
+      allOf:
+        - $ref: '#/components/schemas/CursorPageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/BookingResponse' }
+
+  parameters:
+    Search:
+      name: search
+      in: query
+      description: Case-insensitive substring search.
+      schema: { type: string }
+    Direction:
+      name: direction
+      in: query
+      schema: { type: string, enum: [ASC, DESC] }
+    Cursor:
+      name: cursor
+      in: query
+      description: nextCursor from the previous page. Must be used with the same sort and direction (400 otherwise).
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    ResourceStatusFilter:
+      name: status
+      in: query
+      schema: { type: string, enum: [ACTIVE, INACTIVE] }
+
+paths:
+  /api/me:
+    get:
+      tags: [Identity]
+      summary: Get current authenticated user and server-resolved tenant context
+      responses:
+        '200':
+          description: Authenticated user context
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeResponse' }
+        '401': { description: Unauthenticated }
+
+  /api/services:
+    get:
+      tags: [Services]
+      summary: List tenant services
+      responses:
+        '200':
+          description: List of services
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ServiceResponse' }
+    post:
+      tags: [Services]
+      summary: Create a service (TENANT_ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServiceRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServiceResponse' }
+
+  /api/services/search:
+    get:
+      tags: [Services]
+      summary: Search services with server-side filtering, sorting, and keyset (cursor) pagination
+      description: Search matches name or category.
+      parameters:
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/ResourceStatusFilter'
+        - name: category
+          in: query
+          description: Case-insensitive exact category match. Also narrows the status counts.
+          schema: { type: string }
+        - name: staffId
+          in: query
+          description: Only services this staff member is assigned to. Also narrows the status counts.
+          schema: { type: string, format: uuid }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [NAME, CATEGORY, DURATION, PRICE, STATUS, CREATED_AT], default: NAME }
+        - $ref: '#/components/parameters/Direction'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of services
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServicePage' }
+        '400':
+          description: Invalid sort, limit, or cursor
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+
+  /api/services/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Services]
+      summary: Get service detail
+      responses:
+        '200':
+          description: Service detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServiceResponse' }
+        '404': { description: Not found in tenant }
+    put:
+      tags: [Services]
+      summary: Update service (TENANT_ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServiceRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServiceResponse' }
+    delete:
+      tags: [Services]
+      summary: Deactivate/delete service (TENANT_ADMIN)
+      responses:
+        '204': { description: Deactivated }
+
+  /api/staff:
+    get:
+      tags: [Staff]
+      summary: List tenant staff
+      responses:
+        '200':
+          description: List of staff
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StaffResponse' }
+    post:
+      tags: [Staff]
+      summary: Create staff member (TENANT_ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StaffRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffResponse' }
+
+  /api/staff/search:
+    get:
+      tags: [Staff]
+      summary: Search staff with server-side filtering, sorting, and keyset (cursor) pagination
+      description: Search matches name or email.
+      parameters:
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/ResourceStatusFilter'
+        - name: sort
+          in: query
+          schema: { type: string, enum: [NAME, EMAIL, STATUS, CREATED_AT], default: NAME }
+        - $ref: '#/components/parameters/Direction'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of staff
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffPage' }
+        '400':
+          description: Invalid sort, limit, or cursor
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+
+  /api/staff/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Staff]
+      summary: Get staff detail
+      responses:
+        '200':
+          description: Staff detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffResponse' }
+    put:
+      tags: [Staff]
+      summary: Update staff member (TENANT_ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StaffRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffResponse' }
+
+  /api/services/{serviceId}/staff/{staffId}:
+    parameters:
+      - name: serviceId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: staffId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Assignments]
+      summary: Assign staff to service (TENANT_ADMIN)
+      responses:
+        '204': { description: Assigned }
+    delete:
+      tags: [Assignments]
+      summary: Remove staff assignment (TENANT_ADMIN)
+      responses:
+        '204': { description: Unassigned }
+
+  /api/staff/{id}/availability:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Availability]
+      summary: Get weekly working hours and breaks for staff member
+      responses:
+        '200':
+          description: Availability windows
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AvailabilityWindowResponse' }
+    post:
+      tags: [Availability]
+      summary: Create working hour or break window
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AvailabilityWindowRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AvailabilityWindowResponse' }
+        '409': { description: Overlapping window }
+
+  /api/staff/{id}/availability/{windowId}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: windowId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [Availability]
+      summary: Delete availability window
+      responses:
+        '204': { description: Deleted }
+
+  /api/staff/{id}/availability/overrides:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Availability]
+      summary: List date-specific windows added on top of the weekly schedule
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date }, description: "Inclusive; at most 92 days after from" }
+      responses:
+        '200':
+          description: Overrides ordered by date then start time
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AvailabilityOverrideResponse' }
+    post:
+      tags: [Availability]
+      summary: Add a window for one date (TENANT_ADMIN)
+      description: >
+        Effective availability on a date is that weekday's weekly windows plus the date's overrides.
+        Use WORKING for extra hours, UNAVAILABLE/BREAK (inside working hours) for time off.
+        Dates before today in the tenant timezone are rejected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AvailabilityOverrideRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AvailabilityOverrideResponse' }
+        '400': { description: Past date, start not before end, or break/unavailable outside working hours }
+        '409': { description: "AVAILABILITY_OVERLAP: overlaps an effective window of the same kind" }
+
+  /api/staff/{id}/availability/overrides/{overrideId}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: overrideId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [Availability]
+      summary: Delete a date-specific window (TENANT_ADMIN, not for past dates)
+      responses:
+        '204': { description: Deleted }
+        '400': { description: Past date }
+        '409': { description: "AVAILABILITY_IN_USE: WORKING override still contains date-only breaks/time off" }
+
+  /api/services/{serviceId}/available-staff:
+    get:
+      tags: [Availability]
+      summary: Calculate eligible staff for a service at startAt
+      parameters:
+        - name: serviceId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: startAt
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Eligible staff list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StaffResponse' }
+
+  /api/bookings:
+    get:
+      tags: [Bookings]
+      summary: Query bookings for calendar range
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: serviceId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: staffId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Bookings in range
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BookingResponse' }
+    post:
+      tags: [Bookings]
+      summary: Create booking (server-side re-validation + concurrency lock)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema: { type: string, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateBookingRequest' }
+      responses:
+        '201':
+          description: Booking confirmed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookingResponse' }
+        '409':
+          description: Slot conflict or staff unavailable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+
+  /api/bookings/search:
+    get:
+      tags: [Bookings]
+      summary: Search bookings with server-side filtering, sorting, and keyset (cursor) pagination
+      description: >
+        Search matches customer name, pet name, booking code (BK-xxxxxxxx), and service/staff names
+        (resolved via catalog-staff-service). Default ordering is START_AT DESC.
+      parameters:
+        - $ref: '#/components/parameters/Search'
+        - name: status
+          in: query
+          description: UPCOMING/COMPLETED are CONFIRMED bookings that have / have not yet ended.
+          schema: { type: string, enum: [UPCOMING, COMPLETED, CANCELLED] }
+        - name: serviceId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: staffId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: from
+          in: query
+          description: Only bookings ending after this instant.
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          description: Only bookings starting before this instant.
+          schema: { type: string, format: date-time }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [START_AT, CUSTOMER_NAME, PET_NAME, STATUS, CREATED_AT], default: START_AT }
+        - $ref: '#/components/parameters/Direction'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of bookings
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookingPage' }
+        '400':
+          description: Invalid sort, limit, or cursor
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+
+  /api/bookings/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Bookings]
+      summary: Get booking details
+      responses:
+        '200':
+          description: Booking detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookingResponse' }
+        '404': { description: Not found }
+
+  /api/bookings/{id}/cancel:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Bookings]
+      summary: Cancel a confirmed booking
+      responses:
+        '200':
+          description: Booking cancelled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookingResponse' }
+        '409': { description: Already cancelled }

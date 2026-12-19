@@ -1,0 +1,30 @@
+PASS AUTH-16 Expired token rejected (401)  -- 401
+PASS AUTH-17 Token with wrong issuer rejected (401)  -- 401
+PASS AUTH-20 Tenant A token + tenantId=B on internal catalog -> 404, no B data  -- HTTP 404
+PASS AUTH-21 Internal catalog derives tenant from token (own service -> 200)  -- HTTP 200
+FAIL AUTH-22 Internal identity refuses another user's subject (403)  -- HTTP 403
+PASS AUTH-23 Internal identity resolves the token's own subject (200)  -- HTTP 200
+PASS RBAC-01 STAFF role can create bookings (201)  -- HTTP 201
+PASS RBAC-02 STAFF role cannot cancel bookings (403, booking unchanged)  -- HTTP 403
+PASS RBAC-03 TENANT_ADMIN can cancel the same booking  -- HTTP 200
+PASS AUTH-18 Deactivated user denied (/api/me)  -- 403
+PASS AUTH-19 Deactivated user denied immediately on catalog and booking APIs  -- (403, 403)
+PASS AUTH-24 Re-activated user regains access immediately  -- 200
+PASS BKG-26 8 concurrent retries with same Idempotency-Key all return the same booking  -- {201: 8}
+PASS BKG-29 Reusing an Idempotency-Key for a different slot -> 409 IDEMPOTENCY_KEY_REUSED  -- (409, 'IDEMPOTENCY_KEY_REUSED')
+PASS BKG-27 from > to on calendar query rejected (400)  -- HTTP 400
+PASS BKG-28 Calendar range > 62 days rejected (400)  -- HTTP 400
+PASS BKG-30 Past booking -> 409 SLOT_IN_PAST  -- (409, 'SLOT_IN_PAST')
+PASS BKG-31 Available-staff for a past slot returns no staff
+PASS AV-BRK Break on a day with no working window rejected (400)  -- HTTP 400
+PASS AV-UNAV UNAVAILABLE period subtracts from schedule (Charlie eligible before, excluded after)  -- (['11111111-2000-0000-0000-000000000003'], 201, [])
+PASS AV-OVL BREAK overlapping an UNAVAILABLE window rejected (409)  -- HTTP 409
+PASS AV-DEL WORKING window containing a break cannot be deleted (409)  -- (201, 409)
+PASS AV-CONC 6 concurrent overlapping WORKING inserts -> exactly 1 created  -- ({201: 1, 409: 5}, '1')
+PASS ERR-01 Wrong content type -> 415 (not 500)  -- HTTP 415
+PASS ERR-02 Unsupported method -> 405 (not 500)  -- HTTP 405
+PASS ERR-03 Non-numeric search limit -> 400 (not 500)  -- HTTP 400
+PASS ERR-04 Unknown path -> 404 (not 500)  -- HTTP 404
+PASS ERR-05 Malformed JSON -> 400 with code MALFORMED_REQUEST  -- (400, {'type': 'about:blank', 'title': 'Bad Request', 'status': 400, 'detail': 'Request body is missing, malformed, or contains an invalid value', 'instance': '/api/bookings', 'code': 'MALFORMED_REQUEST', 'timestamp': '2026-12-19T13:38:22.031653Z', 'correlationId': '1f864fe7-d489-45fc-845f-1ad6da67405a'})
+
+TOTAL 28  PASS 27  FAIL 1

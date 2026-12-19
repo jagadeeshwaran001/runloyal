@@ -1,0 +1,156 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: runloyal-postgres
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-runloyal}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-runloyal}
+      POSTGRES_DB: postgres
+    ports:
+      - "5433:5432"   # host 5433 avoids clashing with other local Postgres containers (e.g. langfuse on 5432)
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-runloyal} -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 3s
+    networks:
+      - runloyal-net
+
+  discovery-server:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: discovery-server/Dockerfile
+    container_name: runloyal-discovery-server
+    environment:
+      EUREKA_HOSTNAME: discovery-server
+    ports:
+      - "7658:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health > /dev/null || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks:
+      - runloyal-net
+
+  tenant-identity-service:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: tenant-identity-service/Dockerfile
+    environment:
+      SERVER_PORT: 0
+      TENANT_DB_URL: jdbc:postgresql://postgres:5432/tenant_db
+      DB_USERNAME: ${DB_USERNAME:-runloyal}
+      DB_PASSWORD: ${DB_PASSWORD:-runloyal}
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      TRACING_SAMPLE_PROBABILITY: ${TRACING_SAMPLE_PROBABILITY:-1.0}
+      OKTA_ISSUER_URI: ${OKTA_ISSUER_URI:-https://dev-placeholder.okta.com/oauth2/default}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    networks:
+      - runloyal-net
+
+  catalog-staff-service:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: catalog-staff-service/Dockerfile
+    environment:
+      SERVER_PORT: 0
+      CATALOG_DB_URL: jdbc:postgresql://postgres:5432/catalog_db
+      DB_USERNAME: ${DB_USERNAME:-runloyal}
+      DB_PASSWORD: ${DB_PASSWORD:-runloyal}
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      TRACING_SAMPLE_PROBABILITY: ${TRACING_SAMPLE_PROBABILITY:-1.0}
+      IDENTITY_SERVICE_URL: http://tenant-identity-service
+      OKTA_ISSUER_URI: ${OKTA_ISSUER_URI:-https://dev-placeholder.okta.com/oauth2/default}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    networks:
+      - runloyal-net
+
+  booking-service:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: booking-service/Dockerfile
+    environment:
+      SERVER_PORT: 0
+      BOOKING_DB_URL: jdbc:postgresql://postgres:5432/booking_db
+      DB_USERNAME: ${DB_USERNAME:-runloyal}
+      DB_PASSWORD: ${DB_PASSWORD:-runloyal}
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      TRACING_SAMPLE_PROBABILITY: ${TRACING_SAMPLE_PROBABILITY:-1.0}
+      IDENTITY_SERVICE_URL: http://tenant-identity-service
+      CATALOG_SERVICE_URL: http://catalog-staff-service
+      BOOKING_LOCK_MODE: postgres
+      OKTA_ISSUER_URI: ${OKTA_ISSUER_URI:-https://dev-placeholder.okta.com/oauth2/default}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    networks:
+      - runloyal-net
+
+  api-gateway:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: runloyal-api-gateway
+    environment:
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      TRACING_SAMPLE_PROBABILITY: ${TRACING_SAMPLE_PROBABILITY:-1.0}
+      OKTA_ISSUER_URI: ${OKTA_ISSUER_URI:-https://dev-placeholder.okta.com/oauth2/default}
+      OKTA_CLIENT_ID: ${OKTA_CLIENT_ID:-placeholder-client-id}
+      OKTA_CLIENT_SECRET: ${OKTA_CLIENT_SECRET:-}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+    ports:
+      - "7657:8080"
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health > /dev/null || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks:
+      - runloyal-net
+
+  zipkin:
+    image: openzipkin/zipkin:3
+    container_name: runloyal-zipkin
+    restart: unless-stopped
+    ports:
+      - "9411:9411"
+    networks:
+      - runloyal-net
+
+volumes:
+  postgres_data:
+
+networks:
+  runloyal-net:
+    driver: bridge

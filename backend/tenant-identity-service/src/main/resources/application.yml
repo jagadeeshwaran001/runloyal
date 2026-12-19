@@ -1,0 +1,59 @@
+server:
+  port: ${SERVER_PORT:0}
+
+spring:
+  application:
+    name: tenant-identity-service
+  datasource:
+    url: ${TENANT_DB_URL:jdbc:postgresql://localhost:5432/tenant_db}
+    username: ${DB_USERNAME:runloyal}
+    password: ${DB_PASSWORD:runloyal}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      minimum-idle: 2
+      connection-timeout: 3000
+      max-lifetime: 1500000
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      jakarta.persistence.query.timeout: 10000
+  flyway:
+    enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OKTA_ISSUER_URI:https://dev-placeholder.okta.com/oauth2/default}
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+eureka:
+  instance:
+    instance-id: ${spring.application.name}:${random.value}
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+    initial-instance-info-replication-interval-seconds: 0
+    instance-info-replication-interval-seconds: 5
+    registry-fetch-interval-seconds: 5
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-},%X{correlationId:-},%X{tenantId:-}]"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE_PROBABILITY:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}

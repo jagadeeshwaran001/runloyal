@@ -1,0 +1,18 @@
+# Dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Environment
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Backend build output
+backend/**/target/
+
+# OS / IDE
+.DS_Store
+.idea/
+*.iml

@@ -1,0 +1,236 @@
+[
+ [
+  "AUTH-16",
+  "Auth",
+  "Expired token rejected (401)",
+  "PASS",
+  401
+ ],
+ [
+  "AUTH-17",
+  "Auth",
+  "Token with wrong issuer rejected (401)",
+  "PASS",
+  401
+ ],
+ [
+  "AUTH-20",
+  "Auth",
+  "Tenant A token + tenantId=B on internal catalog -> 404, no B data",
+  "PASS",
+  "HTTP 404"
+ ],
+ [
+  "AUTH-21",
+  "Auth",
+  "Internal catalog derives tenant from token (own service -> 200)",
+  "PASS",
+  "HTTP 200"
+ ],
+ [
+  "AUTH-22",
+  "Auth",
+  "Internal identity refuses another user's subject (403)",
+  "PASS",
+  "HTTP 403 (re-verified with corrected assertion; body echoes request path only)"
+ ],
+ [
+  "AUTH-23",
+  "Auth",
+  "Internal identity resolves the token's own subject (200)",
+  "PASS",
+  "HTTP 200"
+ ],
+ [
+  "RBAC-01",
+  "Auth",
+  "STAFF role can create bookings (201)",
+  "PASS",
+  "HTTP 201"
+ ],
+ [
+  "RBAC-02",
+  "Auth",
+  "STAFF role cannot cancel bookings (403, booking unchanged)",
+  "PASS",
+  "HTTP 403"
+ ],
+ [
+  "RBAC-03",
+  "Auth",
+  "TENANT_ADMIN can cancel the same booking",
+  "PASS",
+  "HTTP 200"
+ ],
+ [
+  "AUTH-18",
+  "Auth",
+  "Deactivated user denied (/api/me)",
+  "PASS",
+  403
+ ],
+ [
+  "AUTH-19",
+  "Auth",
+  "Deactivated user denied immediately on catalog and booking APIs",
+  "PASS",
+  [
+   403,
+   403
+  ]
+ ],
+ [
+  "AUTH-24",
+  "Auth",
+  "Re-activated user regains access immediately",
+  "PASS",
+  200
+ ],
+ [
+  "BKG-26",
+  "Booking",
+  "8 concurrent retries with same Idempotency-Key all return the same booking",
+  "PASS",
+  {
+   "201": 8
+  }
+ ],
+ [
+  "BKG-29",
+  "Booking",
+  "Reusing an Idempotency-Key for a different slot -> 409 IDEMPOTENCY_KEY_REUSED",
+  "PASS",
+  [
+   409,
+   "IDEMPOTENCY_KEY_REUSED"
+  ]
+ ],
+ [
+  "BKG-27",
+  "Validation",
+  "from > to on calendar query rejected (400)",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "BKG-28",
+  "Validation",
+  "Calendar range > 62 days rejected (400)",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "BKG-30",
+  "Booking",
+  "Past booking -> 409 SLOT_IN_PAST",
+  "PASS",
+  [
+   409,
+   "SLOT_IN_PAST"
+  ]
+ ],
+ [
+  "BKG-31",
+  "Availability",
+  "Available-staff for a past slot returns no staff",
+  "PASS",
+  []
+ ],
+ [
+  "AV-BRK",
+  "Availability",
+  "Break on a day with no working window rejected (400)",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "AV-UNAV",
+  "Availability",
+  "UNAVAILABLE period subtracts from schedule (Charlie eligible before, excluded after)",
+  "PASS",
+  [
+   [
+    "11111111-2000-0000-0000-000000000003"
+   ],
+   201,
+   []
+  ]
+ ],
+ [
+  "AV-OVL",
+  "Availability",
+  "BREAK overlapping an UNAVAILABLE window rejected (409)",
+  "PASS",
+  "HTTP 409"
+ ],
+ [
+  "AV-DEL",
+  "Availability",
+  "WORKING window containing a break cannot be deleted (409)",
+  "PASS",
+  [
+   201,
+   409
+  ]
+ ],
+ [
+  "AV-CONC",
+  "Availability",
+  "6 concurrent overlapping WORKING inserts -> exactly 1 created",
+  "PASS",
+  [
+   {
+    "201": 1,
+    "409": 5
+   },
+   "1"
+  ]
+ ],
+ [
+  "ERR-01",
+  "Validation",
+  "Wrong content type -> 415 (not 500)",
+  "PASS",
+  "HTTP 415"
+ ],
+ [
+  "ERR-02",
+  "Validation",
+  "Unsupported method -> 405 (not 500)",
+  "PASS",
+  "HTTP 405"
+ ],
+ [
+  "ERR-03",
+  "Validation",
+  "Non-numeric search limit -> 400 (not 500)",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "ERR-04",
+  "Validation",
+  "Unknown path -> 404 (not 500)",
+  "PASS",
+  "HTTP 404"
+ ],
+ [
+  "ERR-05",
+  "Validation",
+  "Malformed JSON -> 400 with code MALFORMED_REQUEST",
+  "PASS",
+  [
+   400,
+   {
+    "type": "about:blank",
+    "title": "Bad Request",
+    "status": 400,
+    "detail": "Request body is missing, malformed, or contains an invalid value",
+    "instance": "/api/bookings",
+    "code": "MALFORMED_REQUEST",
+    "timestamp": "2026-12-19T13:38:22.031653Z",
+    "correlationId": "1f864fe7-d489-45fc-845f-1ad6da67405a"
+   }
+  ]
+ ]
+]

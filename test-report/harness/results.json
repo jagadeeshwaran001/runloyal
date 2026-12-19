@@ -1,0 +1,1218 @@
+[
+ [
+  "AUTH-01",
+  "Auth",
+  "Unauthenticated API request rejected at gateway (401)",
+  "PASS",
+  401
+ ],
+ [
+  "AUTH-02",
+  "Auth",
+  "Token signed by unknown key rejected (401)",
+  "PASS",
+  401
+ ],
+ [
+  "AUTH-03",
+  "Auth",
+  "alg=none token rejected (401)",
+  "PASS",
+  401
+ ],
+ [
+  "AUTH-04",
+  "Auth",
+  "GET /api/me resolves tenant/role server-side for Happy Paws admin",
+  "PASS",
+  {
+   "userId": "11111111-0000-0000-0000-000000000001",
+   "tenantId": "11111111-1111-1111-1111-111111111111",
+   "tenantName": "Happy Paws",
+   "timezone": "America/New_York",
+   "email": "admin@happypaws.test",
+   "fullName": "Happy Paws Admin",
+   "role": "TENANT_ADMIN"
+  }
+ ],
+ [
+  "AUTH-05",
+  "Auth",
+  "GET /api/me resolves Paws & Play admin + America/Los_Angeles",
+  "PASS",
+  {
+   "userId": "22222222-0000-0000-0000-000000000001",
+   "tenantId": "22222222-2222-2222-2222-222222222222",
+   "tenantName": "Paws & Play",
+   "timezone": "America/Los_Angeles",
+   "email": "admin@pawsplay.test",
+   "fullName": "Paws & Play Admin",
+   "role": "TENANT_ADMIN"
+  }
+ ],
+ [
+  "AUTH-06",
+  "Auth",
+  "Valid token for unprovisioned Okta subject -> 403",
+  "PASS",
+  403
+ ],
+ [
+  "AUTH-07",
+  "Auth",
+  "Spoofed X-Tenant-Id header ignored",
+  "PASS",
+  "11111111-1111-1111-1111-111111111111"
+ ],
+ [
+  "AUTH-08",
+  "Auth",
+  "STAFF role user resolves with role STAFF",
+  "PASS",
+  {
+   "userId": "11111111-0000-0000-0000-000000000002",
+   "tenantId": "11111111-1111-1111-1111-111111111111",
+   "tenantName": "Happy Paws",
+   "timezone": "America/New_York",
+   "email": "staff@happypaws.test",
+   "fullName": "Alice Groomer",
+   "role": "STAFF"
+  }
+ ],
+ [
+  "AUTH-09",
+  "Auth",
+  "STAFF role cannot create service (403)",
+  "PASS",
+  403
+ ],
+ [
+  "AUTH-10",
+  "Auth",
+  "STAFF role cannot create staff (403)",
+  "PASS",
+  403
+ ],
+ [
+  "AUTH-11",
+  "Auth",
+  "STAFF role cannot edit availability (403)",
+  "PASS",
+  403
+ ],
+ [
+  "AUTH-12",
+  "Auth",
+  "Direct call to booking-service (bypassing gateway) without token -> 401",
+  "PASS",
+  401
+ ],
+ [
+  "AUTH-13",
+  "Auth",
+  "Internal catalog endpoint requires service auth (no tenantId-param data leak)",
+  "PASS",
+  "HTTP 401; leaked: None"
+ ],
+ [
+  "AUTH-14",
+  "Auth",
+  "Internal identity endpoint requires service auth",
+  "PASS",
+  "HTTP 401; leaked: None"
+ ],
+ [
+  "AUTH-15",
+  "Auth",
+  "/internal/** not routed via public gateway",
+  "PASS",
+  401
+ ],
+ [
+  "TEN-01",
+  "Tenancy",
+  "Tenant A service list contains only tenant A",
+  "PASS",
+  [
+   "Bath & Dry",
+   "Full Grooming"
+  ]
+ ],
+ [
+  "TEN-02",
+  "Tenancy",
+  "Tenant B service list contains only tenant B",
+  "PASS",
+  [
+   "Dog Training",
+   "Nail Trim"
+  ]
+ ],
+ [
+  "TEN-03",
+  "Tenancy",
+  "Tenant A staff list = 3 Happy Paws staff only",
+  "PASS",
+  3
+ ],
+ [
+  "TEN-04",
+  "Tenancy",
+  "A reads B resource GET /api/services/22222222-1000-0000-0000-000000000001 -> 404/403 w/o data",
+  "PASS",
+  404
+ ],
+ [
+  "TEN-05",
+  "Tenancy",
+  "A reads B resource GET /api/staff/22222222-2000-0000-0000-000000000001 -> 404/403 w/o data",
+  "PASS",
+  404
+ ],
+ [
+  "TEN-06",
+  "Tenancy",
+  "A reads B resource GET /api/bookings/22222222-4000-0000-0000-000000000001 -> 404/403 w/o data",
+  "PASS",
+  404
+ ],
+ [
+  "TEN-07",
+  "Tenancy",
+  "A reads B resource GET /api/staff/22222222-2000-0000-0000-000000000001/availability -> 404/403 w/o data",
+  "PASS",
+  404
+ ],
+ [
+  "TEN-08",
+  "Tenancy",
+  "A reads B resource GET /api/services/22222222-1000-0000-0000-000000000001/available-staff -> 404/403 w/o data",
+  "PASS",
+  404
+ ],
+ [
+  "TEN-09",
+  "Tenancy",
+  "A cannot update B service (404) and B data unchanged",
+  "PASS",
+  404
+ ],
+ [
+  "TEN-10",
+  "Tenancy",
+  "A cannot delete/deactivate B service",
+  "PASS",
+  404
+ ],
+ [
+  "TEN-11",
+  "Tenancy",
+  "A cannot update B staff",
+  "PASS",
+  404
+ ],
+ [
+  "TEN-12",
+  "Tenancy",
+  "A cannot add availability to B staff",
+  "PASS",
+  404
+ ],
+ [
+  "TEN-13",
+  "Tenancy",
+  "A cannot assign B staff to A service",
+  "PASS",
+  404
+ ],
+ [
+  "TEN-14",
+  "Tenancy",
+  "A cannot assign A staff to B service",
+  "PASS",
+  404
+ ],
+ [
+  "TEN-15",
+  "Tenancy",
+  "A cannot remove B assignment",
+  "PASS",
+  404
+ ],
+ [
+  "TEN-16",
+  "Tenancy",
+  "A cannot book against B service+staff",
+  "PASS",
+  404
+ ],
+ [
+  "TEN-17",
+  "Tenancy",
+  "A cannot book B staff on A service",
+  "PASS",
+  409
+ ],
+ [
+  "TEN-18",
+  "Tenancy",
+  "A cannot cancel B booking",
+  "PASS",
+  404
+ ],
+ [
+  "TEN-19",
+  "Tenancy",
+  "A calendar bookings exclude B bookings",
+  "PASS",
+  1
+ ],
+ [
+  "TEN-20",
+  "Tenancy",
+  "tenantId in request body ignored (created under caller tenant)",
+  "PASS",
+  {
+   "id": "b18e1e9f-63d4-4c51-8c9f-bf191ec17711",
+   "tenantId": "11111111-1111-1111-1111-111111111111",
+   "name": "Tenant Spoof",
+   "description": null,
+   "category": "Grooming",
+   "durationMinutes": 30,
+   "price": 10,
+   "status": "ACTIVE",
+   "assignedStaffIds": []
+  }
+ ],
+ [
+  "TEN-21",
+  "Tenancy",
+  "Newly created A service invisible to B",
+  "PASS",
+  404
+ ],
+ [
+  "SVC-01",
+  "Services",
+  "Create service -> 201 with all fields",
+  "PASS",
+  {
+   "id": "6c18c1ae-e62b-4af4-9bf8-9b2d0a111e03",
+   "tenantId": "11111111-1111-1111-1111-111111111111",
+   "name": "QA Spa",
+   "description": "d",
+   "category": "Spa",
+   "durationMinutes": 60,
+   "price": 50.5,
+   "status": "ACTIVE",
+   "assignedStaffIds": []
+  }
+ ],
+ [
+  "SVC-02",
+  "Services",
+  "Reject invalid service (missing name) with 400",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "SVC-03",
+  "Services",
+  "Reject invalid service (missing category) with 400",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "SVC-04",
+  "Services",
+  "Reject invalid service (duration 0) with 400",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "SVC-05",
+  "Services",
+  "Reject invalid service (negative duration) with 400",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "SVC-06",
+  "Services",
+  "Reject invalid service (negative price) with 400",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "SVC-07",
+  "Services",
+  "Reject invalid service (missing status) with 400",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "SVC-08",
+  "Services",
+  "Reject invalid service (invalid status enum) with 400",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "SVC-09",
+  "Services",
+  "Reject invalid service (missing durationMinutes) with 400",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "SVC-10",
+  "Services",
+  "Reject invalid service (malformed JSON) with 400",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "SVC-11",
+  "Services",
+  "Update service -> 200 and persisted",
+  "PASS",
+  {
+   "id": "6c18c1ae-e62b-4af4-9bf8-9b2d0a111e03",
+   "tenantId": "11111111-1111-1111-1111-111111111111",
+   "name": "QA Spa 2",
+   "description": null,
+   "category": "Spa",
+   "durationMinutes": 75,
+   "price": 60,
+   "status": "ACTIVE",
+   "assignedStaffIds": []
+  }
+ ],
+ [
+  "SVC-12",
+  "Services",
+  "DELETE deactivates service (204, status INACTIVE)",
+  "PASS",
+  [
+   204,
+   "INACTIVE"
+  ]
+ ],
+ [
+  "SVC-13",
+  "Services",
+  "Unknown service id -> 404",
+  "PASS",
+  404
+ ],
+ [
+  "SVC-14",
+  "Services",
+  "Malformed UUID path -> 400",
+  "PASS",
+  400
+ ],
+ [
+  "SVC-15",
+  "Services",
+  "Service detail exposes assigned staff",
+  "PASS",
+  {
+   "id": "11111111-1000-0000-0000-000000000001",
+   "tenantId": "11111111-1111-1111-1111-111111111111",
+   "name": "Full Grooming",
+   "description": "Bath, blow dry, haircut, nail trim, and ear cleaning",
+   "category": "Grooming",
+   "durationMinutes": 90,
+   "price": 85.0,
+   "status": "ACTIVE",
+   "assignedStaffIds": [
+    "11111111-2000-0000-0000-000000000001",
+    "11111111-2000-0000-0000-000000000002"
+   ]
+  }
+ ],
+ [
+  "STF-01",
+  "Staff",
+  "Create staff -> 201",
+  "PASS",
+  {
+   "id": "22c5f451-b26a-4324-b1b6-9b68716f6b54",
+   "tenantId": "11111111-1111-1111-1111-111111111111",
+   "name": "QA Groomer",
+   "email": "qa@happypaws.test",
+   "status": "ACTIVE",
+   "assignedServiceIds": []
+  }
+ ],
+ [
+  "STF-02",
+  "Staff",
+  "Reject blank staff name (400)",
+  "PASS",
+  400
+ ],
+ [
+  "STF-03",
+  "Staff",
+  "Reject invalid email (400)",
+  "PASS",
+  400
+ ],
+ [
+  "STF-04",
+  "Staff",
+  "Edit + deactivate staff",
+  "PASS",
+  {
+   "id": "22c5f451-b26a-4324-b1b6-9b68716f6b54",
+   "tenantId": "11111111-1111-1111-1111-111111111111",
+   "name": "QA Groomer 2",
+   "email": "qa@happypaws.test",
+   "status": "INACTIVE",
+   "assignedServiceIds": []
+  }
+ ],
+ [
+  "STF-05",
+  "Staff",
+  "Re-activate staff",
+  "PASS",
+  {
+   "id": "22c5f451-b26a-4324-b1b6-9b68716f6b54",
+   "tenantId": "11111111-1111-1111-1111-111111111111",
+   "name": "QA Groomer 2",
+   "email": "qa@happypaws.test",
+   "status": "ACTIVE",
+   "assignedServiceIds": []
+  }
+ ],
+ [
+  "STF-06",
+  "Staff",
+  "Assign service to staff (204) visible on staff profile",
+  "PASS",
+  [
+   204,
+   {
+    "id": "22c5f451-b26a-4324-b1b6-9b68716f6b54",
+    "tenantId": "11111111-1111-1111-1111-111111111111",
+    "name": "QA Groomer 2",
+    "email": "qa@happypaws.test",
+    "status": "ACTIVE",
+    "assignedServiceIds": [
+     "11111111-1000-0000-0000-000000000002"
+    ]
+   }
+  ]
+ ],
+ [
+  "STF-07",
+  "Staff",
+  "Re-assign same service is idempotent (no 500)",
+  "PASS",
+  204
+ ],
+ [
+  "STF-08",
+  "Availability",
+  "Add weekly working window -> 201",
+  "PASS",
+  [
+   201,
+   {
+    "id": "82fb83ce-ddc0-4131-87fc-9a4c08bc27c8",
+    "staffId": "22c5f451-b26a-4324-b1b6-9b68716f6b54",
+    "dayOfWeek": 6,
+    "startTime": "09:00:00",
+    "endTime": "17:00:00",
+    "type": "WORKING"
+   }
+  ]
+ ],
+ [
+  "STF-09",
+  "Availability",
+  "Overlapping working window same day rejected (409)",
+  "PASS",
+  409
+ ],
+ [
+  "STF-10",
+  "Availability",
+  "Touching (non-overlapping) second window same day accepted",
+  "PASS",
+  201
+ ],
+ [
+  "STF-11",
+  "Availability",
+  "Break inside working window accepted",
+  "PASS",
+  201
+ ],
+ [
+  "STF-12",
+  "Availability",
+  "Overlapping break rejected (409)",
+  "PASS",
+  409
+ ],
+ [
+  "STF-13",
+  "Availability",
+  "start >= end rejected (400)",
+  "PASS",
+  400
+ ],
+ [
+  "STF-14",
+  "Availability",
+  "dayOfWeek out of range rejected (400)",
+  "PASS",
+  400
+ ],
+ [
+  "STF-15",
+  "Availability",
+  "GET staff availability returns the windows",
+  "PASS",
+  [
+   {
+    "id": "82fb83ce-ddc0-4131-87fc-9a4c08bc27c8",
+    "staffId": "22c5f451-b26a-4324-b1b6-9b68716f6b54",
+    "dayOfWeek": 6,
+    "startTime": "09:00:00",
+    "endTime": "17:00:00",
+    "type": "WORKING"
+   },
+   {
+    "id": "284a6934-e93e-4700-8631-2241c6f98e99",
+    "staffId": "22c5f451-b26a-4324-b1b6-9b68716f6b54",
+    "dayOfWeek": 6,
+    "startTime": "12:00:00",
+    "endTime": "12:30:00",
+    "type": "BREAK"
+   },
+   {
+    "id": "07cb6d6a-ab9b-4487-bbf1-5f3a99b873fc",
+    "staffId": "22c5f451-b26a-4324-b1b6-9b68716f6b54",
+    "dayOfWeek": 6,
+    "startTime": "17:00:00",
+    "endTime": "19:00:00",
+    "type": "WORKING"
+   }
+  ]
+ ],
+ [
+  "STF-16",
+  "Staff",
+  "Unassign service (204)",
+  "PASS",
+  204
+ ],
+ [
+  "CAL-01",
+  "Availability",
+  "09:00 slot: Alice (touches 10:30 booking boundary) + Bob eligible",
+  "PASS",
+  [
+   "11111111-2000-0000-0000-000000000001",
+   "11111111-2000-0000-0000-000000000002"
+  ]
+ ],
+ [
+  "CAL-02",
+  "Availability",
+  "11:00 slot overlapping Alice's booking: Alice excluded, Bob returned",
+  "PASS",
+  [
+   "11111111-2000-0000-0000-000000000002"
+  ]
+ ],
+ [
+  "CAL-03",
+  "Availability",
+  "10:00 slot (partial overlap of 10:30 booking) excludes Alice",
+  "PASS",
+  [
+   "11111111-2000-0000-0000-000000000002"
+  ]
+ ],
+ [
+  "CAL-04",
+  "Availability",
+  "12:00-13:30 slot (starts at booking end, crosses break) excludes Alice",
+  "PASS",
+  [
+   "11111111-2000-0000-0000-000000000002"
+  ]
+ ],
+ [
+  "CAL-05",
+  "Availability",
+  "14:00 slot (starts at break end) Alice eligible",
+  "PASS",
+  [
+   "11111111-2000-0000-0000-000000000001",
+   "11111111-2000-0000-0000-000000000002"
+  ]
+ ],
+ [
+  "CAL-06",
+  "Availability",
+  "16:30-18:00 fits Alice exactly; Bob (ends 17:00) excluded",
+  "PASS",
+  [
+   "11111111-2000-0000-0000-000000000001"
+  ]
+ ],
+ [
+  "CAL-07",
+  "Availability",
+  "16:45 slot exceeds all working hours -> none",
+  "PASS",
+  []
+ ],
+ [
+  "CAL-08",
+  "Availability",
+  "08:30 slot before working start -> none",
+  "PASS",
+  []
+ ],
+ [
+  "CAL-09",
+  "Availability",
+  "Wednesday: Alice OFF excluded, Bob (works Wed) returned",
+  "PASS",
+  [
+   "11111111-2000-0000-0000-000000000002"
+  ]
+ ],
+ [
+  "CAL-10",
+  "Availability",
+  "Bath & Dry 14:00: only assigned staff (Alice, Charlie), never Bob",
+  "PASS",
+  [
+   "11111111-2000-0000-0000-000000000001",
+   "11111111-2000-0000-0000-000000000003"
+  ]
+ ],
+ [
+  "CAL-11",
+  "Availability",
+  "Inactive staff never returned",
+  "PASS",
+  [
+   "11111111-2000-0000-0000-000000000001"
+  ]
+ ],
+ [
+  "CAL-12",
+  "Booking",
+  "Inactive staff cannot be booked (409)",
+  "PASS",
+  [
+   409,
+   {
+    "type": "about:blank",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "Staff member is inactive",
+    "instance": "/api/bookings",
+    "code": "SLOT_UNAVAILABLE",
+    "timestamp": "2026-12-19T13:38:14.896212Z",
+    "correlationId": "57ef73bf-02b5-4142-aaca-68188b200ab5"
+   }
+  ]
+ ],
+ [
+  "CAL-13",
+  "Availability",
+  "Duration change 90->120 affects availability (16:30 no longer fits Alice)",
+  "PASS",
+  []
+ ],
+ [
+  "CAL-14",
+  "Availability",
+  "Inactive service returns no eligible staff",
+  "PASS",
+  []
+ ],
+ [
+  "CAL-15",
+  "Booking",
+  "Inactive service cannot be newly booked (409)",
+  "PASS",
+  [
+   409,
+   {
+    "type": "about:blank",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "Service is inactive and cannot be booked",
+    "instance": "/api/bookings",
+    "code": "SLOT_UNAVAILABLE",
+    "timestamp": "2026-12-19T13:38:15.027120Z",
+    "correlationId": "fe45b8ac-30ee-4937-8887-3102592dbe3a"
+   }
+  ]
+ ],
+ [
+  "CAL-16",
+  "Timezone",
+  "LA tenant: 09:00 LA (17:00Z) Diana eligible",
+  "PASS",
+  [
+   "22222222-2000-0000-0000-000000000001"
+  ]
+ ],
+ [
+  "CAL-17",
+  "Timezone",
+  "LA tenant: 08:00 LA (16:00Z) none (before hours in tenant tz)",
+  "PASS",
+  []
+ ],
+ [
+  "CAL-18",
+  "Timezone",
+  "LA tenant: overlapping seeded booking excluded",
+  "PASS",
+  []
+ ],
+ [
+  "CAL-19",
+  "Timezone",
+  "LA tenant: 16:00 LA Monday = Tuesday 00:00Z still Monday rules -> Diana eligible",
+  "PASS",
+  [
+   "22222222-2000-0000-0000-000000000001"
+  ]
+ ],
+ [
+  "CAL-20",
+  "Timezone",
+  "Offset-form startAt accepted (explicit timezone)",
+  "PASS",
+  [
+   200,
+   [
+    "11111111-2000-0000-0000-000000000001",
+    "11111111-2000-0000-0000-000000000002"
+   ]
+  ]
+ ],
+ [
+  "CAL-21",
+  "Validation",
+  "startAt without offset rejected with 400 (not 500)",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "CAL-22",
+  "Validation",
+  "Missing startAt parameter -> 400 (not 500)",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "CAL-23",
+  "Availability",
+  "Unknown service -> 404",
+  "PASS",
+  404
+ ],
+ [
+  "BKG-01",
+  "Booking",
+  "Create booking from available slot -> 201 CONFIRMED",
+  "PASS",
+  {
+   "id": "65612368-b7e4-4a94-83f9-411b34247e04",
+   "tenantId": "11111111-1111-1111-1111-111111111111",
+   "serviceId": "11111111-1000-0000-0000-000000000001",
+   "staffId": "11111111-2000-0000-0000-000000000002",
+   "startAt": "2026-12-21T14:00:00Z",
+   "endAt": "2026-12-21T15:30:00Z",
+   "status": "CONFIRMED",
+   "customerName": "Alpha",
+   "petName": "Rex",
+   "notes": null
+  }
+ ],
+ [
+  "BKG-02",
+  "Booking",
+  "endAt derived = startAt + 90 min",
+  "PASS",
+  "2026-12-21T15:30:00Z"
+ ],
+ [
+  "BKG-03",
+  "Booking",
+  "tenantId server-controlled",
+  "PASS",
+  "11111111-1111-1111-1111-111111111111"
+ ],
+ [
+  "BKG-04",
+  "Booking",
+  "New booking appears in calendar feed",
+  "PASS",
+  200
+ ],
+ [
+  "BKG-05",
+  "Booking",
+  "Booked slot immediately blocked (Bob no longer offered)",
+  "PASS",
+  [
+   "11111111-2000-0000-0000-000000000001"
+  ]
+ ],
+ [
+  "BKG-06",
+  "Booking",
+  "Overlapping booking for same staff rejected (409)",
+  "PASS",
+  [
+   409,
+   {
+    "type": "about:blank",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "Staff member already has an overlapping confirmed booking",
+    "instance": "/api/bookings",
+    "code": "SLOT_UNAVAILABLE",
+    "timestamp": "2026-12-19T13:38:15.332581Z",
+    "correlationId": "c67fb793-1347-4299-8fad-64a339784bb8"
+   }
+  ]
+ ],
+ [
+  "BKG-07",
+  "Booking",
+  "Back-to-back booking at boundary (15:30Z) allowed",
+  "PASS",
+  [
+   201,
+   {
+    "id": "4b3aea22-ceaa-4d88-9972-c1972efcb7ef",
+    "tenantId": "11111111-1111-1111-1111-111111111111",
+    "serviceId": "11111111-1000-0000-0000-000000000001",
+    "staffId": "11111111-2000-0000-0000-000000000002",
+    "startAt": "2026-12-21T15:30:00Z",
+    "endAt": "2026-12-21T17:00:00Z",
+    "status": "CONFIRMED",
+    "customerName": "Touch",
+    "petName": "Rex",
+    "notes": null
+   }
+  ]
+ ],
+ [
+  "BKG-08",
+  "Booking",
+  "Staff not assigned to service rejected",
+  "PASS",
+  [
+   409,
+   {
+    "type": "about:blank",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "Selected staff member is not assigned to this service",
+    "instance": "/api/bookings",
+    "code": "STAFF_NOT_ASSIGNED",
+    "timestamp": "2026-12-19T13:38:15.384639Z",
+    "correlationId": "bd76aa4d-a255-4524-98bc-98ff4457725d"
+   }
+  ]
+ ],
+ [
+  "BKG-09",
+  "Booking",
+  "Booking beyond working window rejected",
+  "PASS",
+  [
+   409,
+   {
+    "type": "about:blank",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "Slot falls outside staff working hours",
+    "instance": "/api/bookings",
+    "code": "SLOT_UNAVAILABLE",
+    "timestamp": "2026-12-19T13:38:15.407690Z",
+    "correlationId": "ff1ed2fb-9636-42ca-a264-fe4b39069468"
+   }
+  ]
+ ],
+ [
+  "BKG-10",
+  "Booking",
+  "Booking crossing break rejected",
+  "PASS",
+  [
+   409,
+   {
+    "type": "about:blank",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "Slot overlaps a staff break or unavailable period",
+    "instance": "/api/bookings",
+    "code": "SLOT_UNAVAILABLE",
+    "timestamp": "2026-12-19T13:38:15.427832Z",
+    "correlationId": "9d822b22-494d-4525-9d39-b13107a4b289"
+   }
+  ]
+ ],
+ [
+  "BKG-11",
+  "Booking",
+  "Booking on staff OFF day rejected",
+  "PASS",
+  [
+   409,
+   {
+    "type": "about:blank",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "Slot falls outside staff working hours",
+    "instance": "/api/bookings",
+    "code": "SLOT_UNAVAILABLE",
+    "timestamp": "2026-12-19T13:38:15.447828Z",
+    "correlationId": "a12d07a9-281b-4894-a297-095769feecef"
+   }
+  ]
+ ],
+ [
+  "BKG-12",
+  "Booking",
+  "Missing customerName -> 400",
+  "PASS",
+  400
+ ],
+ [
+  "BKG-13",
+  "Booking",
+  "Unknown service -> 404",
+  "PASS",
+  404
+ ],
+ [
+  "BKG-14",
+  "Booking",
+  "Client tenantId/endAt/status in body ignored",
+  "PASS",
+  {
+   "id": "c4e4151d-f577-48c6-bded-0e01e39bb61f",
+   "tenantId": "11111111-1111-1111-1111-111111111111",
+   "serviceId": "11111111-1000-0000-0000-000000000001",
+   "staffId": "11111111-2000-0000-0000-000000000001",
+   "startAt": "2026-12-21T19:00:00Z",
+   "endAt": "2026-12-21T20:30:00Z",
+   "status": "CONFIRMED",
+   "customerName": "QA Tester",
+   "petName": "Rex",
+   "notes": null
+  }
+ ],
+ [
+  "BKG-15",
+  "Booking",
+  "GET booking details",
+  "PASS",
+  {
+   "id": "c4e4151d-f577-48c6-bded-0e01e39bb61f",
+   "tenantId": "11111111-1111-1111-1111-111111111111",
+   "serviceId": "11111111-1000-0000-0000-000000000001",
+   "staffId": "11111111-2000-0000-0000-000000000001",
+   "startAt": "2026-12-21T19:00:00Z",
+   "endAt": "2026-12-21T20:30:00Z",
+   "status": "CONFIRMED",
+   "customerName": "QA Tester",
+   "petName": "Rex",
+   "notes": null
+  }
+ ],
+ [
+  "BKG-16",
+  "Booking",
+  "Cancel booking -> CANCELLED",
+  "PASS",
+  {
+   "id": "c4e4151d-f577-48c6-bded-0e01e39bb61f",
+   "tenantId": "11111111-1111-1111-1111-111111111111",
+   "serviceId": "11111111-1000-0000-0000-000000000001",
+   "staffId": "11111111-2000-0000-0000-000000000001",
+   "startAt": "2026-12-21T19:00:00Z",
+   "endAt": "2026-12-21T20:30:00Z",
+   "status": "CANCELLED",
+   "customerName": "QA Tester",
+   "petName": "Rex",
+   "notes": null
+  }
+ ],
+ [
+  "BKG-17",
+  "Booking",
+  "Cancelled slot available again",
+  "PASS",
+  [
+   "11111111-2000-0000-0000-000000000001",
+   "11111111-2000-0000-0000-000000000002"
+  ]
+ ],
+ [
+  "BKG-18",
+  "Booking",
+  "Re-booking the freed slot succeeds",
+  "PASS",
+  [
+   201,
+   {
+    "id": "9bc6bce4-7b68-4eab-a680-d183cfe025d7",
+    "tenantId": "11111111-1111-1111-1111-111111111111",
+    "serviceId": "11111111-1000-0000-0000-000000000001",
+    "staffId": "11111111-2000-0000-0000-000000000001",
+    "startAt": "2026-12-21T19:00:00Z",
+    "endAt": "2026-12-21T20:30:00Z",
+    "status": "CONFIRMED",
+    "customerName": "Rebook",
+    "petName": "Rex",
+    "notes": null
+   }
+  ]
+ ],
+ [
+  "BKG-19",
+  "Booking",
+  "Cancelling already-cancelled booking -> 409",
+  "PASS",
+  409
+ ],
+ [
+  "BKG-20",
+  "Booking",
+  "Idempotency-Key replay returns same booking",
+  "PASS",
+  [
+   201,
+   201
+  ]
+ ],
+ [
+  "BKG-21",
+  "Validation",
+  "GET /api/bookings missing 'to' -> 400 (not 500)",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "BKG-22",
+  "Validation",
+  "Malformed booking JSON -> 400 (not 500)",
+  "PASS",
+  "HTTP 400"
+ ],
+ [
+  "BKG-23",
+  "Booking",
+  "Booking in the past rejected (not explicitly required)",
+  "PASS",
+  "HTTP 409"
+ ],
+ [
+  "BKG-24",
+  "Booking",
+  "Calendar filter by staffId",
+  "PASS",
+  3
+ ],
+ [
+  "BKG-25",
+  "Booking",
+  "Calendar filter by serviceId",
+  "PASS",
+  1
+ ],
+ [
+  "CON-01",
+  "Concurrency",
+  "25 simultaneous identical bookings -> exactly 1 success, rest 409",
+  "PASS",
+  {
+   "201": 1,
+   "409": 24
+  }
+ ],
+ [
+  "CON-02",
+  "Concurrency",
+  "20 simultaneous overlapping bookings (different services/starts) same staff -> 1 success",
+  "PASS",
+  {
+   "201": 1,
+   "409": 19
+  }
+ ],
+ [
+  "CON-03",
+  "Concurrency",
+  "Concurrent bookings for different staff don't block each other (1 per staff)",
+  "PASS",
+  {
+   "201": 2,
+   "409": 8
+  }
+ ],
+ [
+  "CON-04",
+  "Concurrency",
+  "DB EXCLUDE constraint rejects overlapping CONFIRMED row inserted directly via SQL",
+  "PASS",
+  "ERROR:  conflicting key value violates exclusion constraint \"no_overlapping_confirmed_bookings\"\nDETAIL:  Key (tenant_id, staff_id, tstzrange(start_at, end_at, '"
+ ],
+ [
+  "CON-05",
+  "Concurrency",
+  "No overlapping CONFIRMED bookings exist in DB after all tests",
+  "PASS",
+  "0"
+ ],
+ [
+  "DOC-01",
+  "Docs",
+  "OpenAPI spec served via gateway /v3/api-docs/booking",
+  "PASS",
+  "HTTP 200"
+ ],
+ [
+  "DOC-02",
+  "Docs",
+  "OpenAPI spec served via gateway /v3/api-docs/catalog-staff",
+  "PASS",
+  "HTTP 200"
+ ],
+ [
+  "DOC-03",
+  "Docs",
+  "OpenAPI spec served via gateway /v3/api-docs/tenant-identity",
+  "PASS",
+  "HTTP 200"
+ ],
+ [
+  "DOC-04",
+  "Docs",
+  "Swagger UI reachable at gateway /swagger-ui.html",
+  "PASS",
+  "HTTP 200"
+ ]
+]

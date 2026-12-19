@@ -1,0 +1,22 @@
+-- Seed sample bookings for Happy Paws (Monday 2026-12-21, America/New_York = UTC-5)
+INSERT INTO bookings (id, tenant_id, service_id, staff_id, start_at, end_at, status, customer_name, pet_name, notes) VALUES
+    ('11111111-4000-0000-0000-000000000001',
+     '11111111-1111-1111-1111-111111111111',
+     '11111111-1000-0000-0000-000000000001',
+     '11111111-2000-0000-0000-000000000001',
+     '2026-12-21T15:30:00Z',
+     '2026-12-21T17:00:00Z',
+     'CONFIRMED',
+     'Sarah Jenkins',
+     'Bella',
+     'Sensitive ears - gentle drying'),
+    ('22222222-4000-0000-0000-000000000001',
+     '22222222-2222-2222-2222-222222222222',
+     '22222222-1000-0000-0000-000000000001',
+     '22222222-2000-0000-0000-000000000001',
+     '2026-12-21T18:00:00Z',
+     '2026-12-21T19:00:00Z',
+     'CONFIRMED',
+     'Mike Ross',
+     'Max',
+     'Leash reactivity session');

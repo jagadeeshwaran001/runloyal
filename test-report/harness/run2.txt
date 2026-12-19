@@ -1,0 +1,10 @@
+PASS AUTH-16 Expired token rejected (401)  -- 401
+PASS AUTH-17 Token with wrong issuer rejected (401)  -- 401
+PASS RBAC-01 STAFF role can create bookings (observation)  -- HTTP 201
+PASS RBAC-02 STAFF role can cancel any booking in tenant (observation)  -- HTTP 200
+PASS AUTH-18 Deactivated user denied (/api/me)  -- 403
+FAIL AUTH-19 Deactivated user denied on catalog API (may be cached up to 60s)  -- 200
+FAIL BKG-26 Concurrent retries with same Idempotency-Key all return the same booking  -- {201: 1, 409: 7}
+PASS AV-EXTRA Break outside any working window accepted (no validation, observation)  -- HTTP 201
+PASS AV-UNAV UNAVAILABLE period subtracts from schedule (Charlie eligible before, excluded after)  -- (['11111111-2000-0000-0000-000000000003'], 201, [])
+FAIL BKG-27 from > to on calendar query rejected (400)  -- HTTP 200

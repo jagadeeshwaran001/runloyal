@@ -1,0 +1,184 @@
+server:
+  port: 8080
+  reactive:
+    session:
+      cookie:
+        name: RUNLOYAL_SESSION
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:false}
+
+spring:
+  application:
+    name: api-gateway
+  security:
+    oauth2:
+      client:
+        registration:
+          okta:
+            client-id: ${OKTA_CLIENT_ID:placeholder-client-id}
+            client-secret: ${OKTA_CLIENT_SECRET:}
+            client-authentication-method: client_secret_basic
+            scope: openid,profile,email
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+        provider:
+          okta:
+            issuer-uri: ${OKTA_ISSUER_URI:https://dev-placeholder.okta.com/oauth2/default}
+      resourceserver:
+        jwt:
+          issuer-uri: ${OKTA_ISSUER_URI:https://dev-placeholder.okta.com/oauth2/default}
+  cloud:
+    loadbalancer:
+      cache:
+        ttl: 5s
+    gateway:
+      httpclient:
+        connect-timeout: 2000
+        response-timeout: 15s
+      default-filters:
+        - TokenRelay=
+        - name: Retry
+          args:
+            retries: 2
+            methods: GET
+            # Overrides the SERVER_ERROR default so 500/504 are not retried; only the statuses below are.
+            series: INFORMATIONAL
+            statuses: SERVICE_UNAVAILABLE,BAD_GATEWAY
+            exceptions: java.net.ConnectException,org.springframework.cloud.gateway.support.NotFoundException
+            backoff:
+              firstBackoff: 200ms
+              maxBackoff: 1s
+              factor: 2
+              basedOnPreviousValue: false
+      routes:
+        - id: tenant-identity-me
+          uri: lb://tenant-identity-service
+          predicates:
+            - Path=/api/me
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: tenantIdentityService
+                fallbackUri: forward:/fallback/tenant-identity-service
+        - id: booking-available-staff
+          uri: lb://booking-service
+          order: -10
+          predicates:
+            - Path=/api/services/*/available-staff
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: bookingService
+                fallbackUri: forward:/fallback/booking-service
+        - id: catalog-services
+          uri: lb://catalog-staff-service
+          predicates:
+            - Path=/api/services/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: catalogStaffService
+                fallbackUri: forward:/fallback/catalog-staff-service
+        - id: catalog-staff
+          uri: lb://catalog-staff-service
+          predicates:
+            - Path=/api/staff/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: catalogStaffService
+                fallbackUri: forward:/fallback/catalog-staff-service
+        - id: booking-service
+          uri: lb://booking-service
+          predicates:
+            - Path=/api/bookings/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: bookingService
+                fallbackUri: forward:/fallback/booking-service
+        - id: tenant-identity-openapi
+          uri: lb://tenant-identity-service
+          predicates:
+            - Path=/v3/api-docs/tenant-identity
+          filters:
+            - RewritePath=/v3/api-docs/tenant-identity, /v3/api-docs
+        - id: catalog-staff-openapi
+          uri: lb://catalog-staff-service
+          predicates:
+            - Path=/v3/api-docs/catalog-staff
+          filters:
+            - RewritePath=/v3/api-docs/catalog-staff, /v3/api-docs
+        - id: booking-openapi
+          uri: lb://booking-service
+          predicates:
+            - Path=/v3/api-docs/booking
+          filters:
+            - RewritePath=/v3/api-docs/booking, /v3/api-docs
+
+eureka:
+  instance:
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+    initial-instance-info-replication-interval-seconds: 0
+    registry-fetch-interval-seconds: 5
+
+springdoc:
+  swagger-ui:
+    urls:
+      - name: Tenant Identity Service
+        url: /v3/api-docs/tenant-identity
+      - name: Catalog & Staff Service
+        url: /v3/api-docs/catalog-staff
+      - name: Booking & Availability Service
+        url: /v3/api-docs/booking
+
+app:
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  rate-limit:
+    limit-for-period: ${GATEWAY_RATE_LIMIT_PER_SEC:200}
+    refresh-period: 1s
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE_PROBABILITY:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 20
+        minimumNumberOfCalls: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 15s
+        permittedNumberOfCallsInHalfOpenState: 5
+    instances:
+      tenantIdentityService:
+        baseConfig: default
+      catalogStaffService:
+        baseConfig: default
+      bookingService:
+        baseConfig: default
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 15s
